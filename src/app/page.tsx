@@ -5,6 +5,7 @@ import { useMemos } from '@/hooks/useMemos'
 import { Memo, MemoFormData } from '@/types/memo'
 import MemoList from '@/components/MemoList'
 import MemoForm from '@/components/MemoForm'
+import MemoDetailModal from '@/components/MemoDetailModal'
 
 export default function Home() {
   const {
@@ -22,16 +23,27 @@ export default function Home() {
 
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingMemo, setEditingMemo] = useState<Memo | null>(null)
+  const [viewingMemo, setViewingMemo] = useState<Memo | null>(null)
 
-  const handleCreateMemo = (formData: MemoFormData) => {
-    createMemo(formData)
-    setIsFormOpen(false)
+  const handleCreateMemo = async (formData: MemoFormData) => {
+    try {
+      await createMemo(formData)
+      setIsFormOpen(false)
+    } catch (error) {
+      console.error('Failed to create memo:', error)
+      alert('메모 생성에 실패했습니다. 다시 시도해주세요.')
+    }
   }
 
-  const handleUpdateMemo = (formData: MemoFormData) => {
+  const handleUpdateMemo = async (formData: MemoFormData) => {
     if (editingMemo) {
-      updateMemo(editingMemo.id, formData)
-      setEditingMemo(null)
+      try {
+        await updateMemo(editingMemo.id, formData)
+        setEditingMemo(null)
+      } catch (error) {
+        console.error('Failed to update memo:', error)
+        alert('메모 수정에 실패했습니다. 다시 시도해주세요.')
+      }
     }
   }
 
@@ -43,6 +55,20 @@ export default function Home() {
   const handleCloseForm = () => {
     setIsFormOpen(false)
     setEditingMemo(null)
+  }
+
+  const handleViewMemo = (memo: Memo) => {
+    setViewingMemo(memo)
+  }
+
+  const handleCloseDetailModal = () => {
+    setViewingMemo(null)
+  }
+
+  const handleEditFromModal = (memo: Memo) => {
+    setEditingMemo(memo)
+    setIsFormOpen(true)
+    setViewingMemo(null)
   }
 
   return (
@@ -93,6 +119,7 @@ export default function Home() {
           onCategoryChange={filterByCategory}
           onEditMemo={handleEditMemo}
           onDeleteMemo={deleteMemo}
+          onViewMemo={handleViewMemo}
           stats={stats}
         />
       </main>
@@ -103,6 +130,15 @@ export default function Home() {
         onClose={handleCloseForm}
         onSubmit={editingMemo ? handleUpdateMemo : handleCreateMemo}
         editingMemo={editingMemo}
+      />
+
+      {/* 상세 보기 모달 */}
+      <MemoDetailModal
+        memo={viewingMemo}
+        isOpen={!!viewingMemo}
+        onClose={handleCloseDetailModal}
+        onEdit={handleEditFromModal}
+        onDelete={deleteMemo}
       />
     </div>
   )
